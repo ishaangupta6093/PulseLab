@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     embedding_dimensions: int = 384
+    semantic_model_dir: str | None = None
     llm_provider: str | None = None
     llm_api_key: str | None = None
 

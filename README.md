@@ -50,6 +50,21 @@ npm run dev
 
 Open <http://localhost:3000>.
 
+## Import customer feedback
+
+With the API and migrated database running, open **Datasets** from the overview.
+Choose a UTF-8 CSV with a header row, preview the data, and select the feedback
+column. Imports accept up to 5 MB and 10,000 data rows. PulseLab stores the
+selected feedback and its original CSV line number, then reports blank,
+duplicate, and wrong-width rows that were skipped. Open an import from
+**Saved datasets** to review its feedback.
+
+Dataset routes are for a single local workspace. Keep the API bound to
+`127.0.0.1` for local use. If using another development frontend origin,
+set `WEB_ORIGIN` in the repository's `.env`. The frontend uses
+`http://127.0.0.1:8000` by default. Set `NEXT_PUBLIC_API_URL` when using
+another API address.
+
 ## Configuration
 
 Copy `.env.example` to `.env`. The API reads configuration from environment variables (and the repository `.env` file). The frontend shell currently has no backend data dependency. `EMBEDDING_MODEL` and `EMBEDDING_DIMENSIONS` reserve the configurable model settings for the analysis milestone; the `reviews.embedding` column uses the configured vector dimension. Keep the dimension aligned with the selected model before applying migrations in a deployment.
@@ -86,4 +101,32 @@ npm run lint
 npm run build
 ```
 
-Milestone 1 provides the project shell, database foundations, and health check. CSV ingestion, RQ job execution, embeddings, clustering, and insight generation are intentionally deferred.
+## Find feedback themes
+
+Open a saved dataset and select **Find themes**. **Shared words** is the
+keyword baseline. **Similar meaning** uses an English-language MiniLM model
+on your machine. Both methods support 2 to 1,000 comments and save their latest
+run separately. Each group includes its comment count and up to three original
+quotes. Comments below the matching threshold remain ungrouped.
+
+To enable **Similar meaning**, run these commands from `services/api` using
+the API's Python environment:
+
+```powershell
+python -m pip install -e ".[semantic]"
+New-Item -ItemType Directory -Force .models/onnx
+$model = "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+curl.exe -fL "$model/tokenizer.json" -o .models/tokenizer.json
+curl.exe -fL "$model/onnx/model.onnx" -o .models/onnx/model.onnx
+```
+
+Restart the API after setup. The download contains the public model files.
+Feedback stays on the local machine during inference. Semantic matching uses
+the first 256 tokens of each comment and saves the groups and evidence in
+PostgreSQL. The threshold is a starting point for evaluation.
+
+After a theme run, select **Create insights for review**. PulseLab uses an
+original comment as each draft headline and shows the supporting sample and
+share of the dataset. Reviewers can confirm, dismiss, or return a draft to
+review. Drafts and decisions are saved for their specific analysis run.
+This uses the existing evidence and runs locally without an LLM provider.
