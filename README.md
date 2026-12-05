@@ -94,6 +94,10 @@ python -m pip install -e ".[dev]"
 pytest
 ```
 
+Start PostgreSQL and apply migrations before running `pytest`; the API tests
+exercise the CSV-to-insight workflow and remove the temporary dataset they
+create.
+
 ```powershell
 cd apps/web
 npm install
