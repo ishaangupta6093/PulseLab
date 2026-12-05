@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { AppShell } from "../../components/app-shell";
 
 const api = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 const skipLabels = {
@@ -129,9 +129,16 @@ export default function DatasetsPage() {
   }
 
   return (
-    <main className="page-wrap dataset-page">
-      <Link href="/">← Overview</Link>
-      <h1>Datasets</h1>
+    <AppShell active="datasets" pageLabel="Patient feedback"
+      apiStatus={loading ? "checking" : error && datasets.length === 0 ? "unavailable" : "connected"}
+      pageClassName="dataset-page">
+      <div className="page-heading dataset-page-heading">
+        <div>
+          <p className="eyebrow">PATIENT EXPERIENCE</p>
+          <h1>Feedback library</h1>
+          <p className="subheading">Import comments, review supporting feedback, and prepare themes for your care team.</p>
+        </div>
+      </div>
       <section className="panel dataset-panel">
         <h2>Import feedback</h2>
         <label htmlFor="csv-file">CSV file</label>
@@ -208,7 +215,7 @@ export default function DatasetsPage() {
         </ul>}
       </section>
       {busy && <p role="status" className="subheading">Working…</p>}
-      {detail && <section className="panel dataset-panel">
+      {detail && <section className="panel dataset-panel" id="insights">
         <h2>{detail.name}</h2>
         <p className="subheading">{detail.filename}</p>
         <div className="dataset-table">
@@ -275,7 +282,7 @@ export default function DatasetsPage() {
               <h3>{theme.insight?.title ?? theme.label}</h3>
               <p>{theme.insight?.description ?? `${theme.count} of ${analysis.review_count} comments`}</p>
               {theme.insight && (
-                <p role="status" className="insight-status">
+                <p role="status" className={`insight-status insight-status-${theme.insight.status}`}>
                   {reviewLabels[theme.insight.status]}
                   {" · "}{new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 })
                     .format(theme.insight.percentage)}% of this dataset
@@ -320,6 +327,6 @@ export default function DatasetsPage() {
           ))}
         </>}
       </section>}
-    </main>
+    </AppShell>
   );
 }
