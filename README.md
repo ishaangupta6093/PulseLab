@@ -23,7 +23,7 @@ Copy-Item .env.example .env
 docker compose up -d postgres redis
 ```
 
-The PostgreSQL image includes the pgvector extension. Redis is used by the future RQ worker; analysis jobs are not part of this milestone.
+The PostgreSQL image includes the pgvector extension. Redis is used by the future RQ worker; analysis jobs are not part of this milestone. PostgreSQL uses host port `5432` by default. If another local PostgreSQL service already uses that port, set `POSTGRES_PORT=5433` in `.env` and update the port in `DATABASE_URL` to `5433` before starting the containers. The exact frontend API contract is in [FRONTEND_HANDOFF.md](FRONTEND_HANDOFF.md).
 
 ## Start the API
 
@@ -60,14 +60,14 @@ duplicate, and wrong-width rows that were skipped. Open an import from
 **Saved datasets** to review its feedback.
 
 Dataset routes are for a single local workspace. Keep the API bound to
-`127.0.0.1` for local use. If using another development frontend origin,
-set `WEB_ORIGIN` in the repository's `.env`. The frontend uses
-`http://127.0.0.1:8000` by default. Set `NEXT_PUBLIC_API_URL` when using
-another API address.
+`127.0.0.1` for local use. Set `WEB_ORIGIN` in the repository's `.env` to the
+frontend origin. Multiple origins can be comma-separated for local host/port
+aliases. The frontend calls `http://127.0.0.1:8000` by default; set
+`NEXT_PUBLIC_API_URL` when using another API address.
 
 ## Configuration
 
-Copy `.env.example` to `.env`. The API reads configuration from environment variables (and the repository `.env` file). The frontend shell currently has no backend data dependency. `EMBEDDING_MODEL` and `EMBEDDING_DIMENSIONS` reserve the configurable model settings for the analysis milestone; the `reviews.embedding` column uses the configured vector dimension. Keep the dimension aligned with the selected model before applying migrations in a deployment.
+Copy `.env.example` to `.env`. The API reads configuration from environment variables and the repository `.env` file. The dataset and analysis screens use the API. `EMBEDDING_MODEL` and `EMBEDDING_DIMENSIONS` reserve configurable model settings; the initial database migration creates a 384-dimension vector column, so keep the configured dimension aligned before changing migrations or applying them in a deployment.
 
 Do not commit `.env` or real provider keys. The checked-in values are for local development only.
 
