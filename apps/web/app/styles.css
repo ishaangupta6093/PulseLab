@@ -46,3 +46,18 @@
 .theme footer { margin-top: 4px; color: #515b70; font-size: 12px; }
 .insight-status { margin-top: 6px; color: #515b70; font-weight: 600; }
 .insight-actions { margin-top: 12px; }
+.overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.overview-datasets { min-height: 110px; }
+.overview-datasets > p { padding: 18px; color: #858b96; }
+.overview-dataset-list { margin: 0; padding: 0 18px; list-style: none; }
+.overview-dataset-list li { display: flex; justify-content: space-between; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.overview-dataset-list li:last-child { border-bottom: 0; }
+.overview-dataset-list li > div { display: grid; gap: 4px; min-width: 0; }
+.overview-dataset-list strong { font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.overview-dataset-link { color: var(--ink); font-size: 12px; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.overview-dataset-link:hover { color: var(--blue); }
+.overview-dataset-list li span { color: #858b96; font-size: 11px; overflow-wrap: anywhere; }
+.overview-load-error { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px; }
+.overview-load-error p { color: #a72132; overflow-wrap: anywhere; }
+.status-dot-error { background: #c83d4e; }
+@media(max-width:760px) { .overview-metrics { grid-template-columns: 1fr; } }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const api = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 const skipLabels = {
@@ -54,9 +54,16 @@ function skippedRows(skips: Skips) {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(api + path, init);
   if (!response.ok) {
-    const { detail } = await response.json();
-    if (detail?.skipped) {
-      throw new Error(`${detail.message} Skipped: ${skippedRows(detail.skipped)}.`);
+    let payload: { detail?: unknown };
+    try {
+      payload = await response.json();
+    } catch {
+      throw new Error(`PulseLab returned an unexpected response (${response.status}).`);
+    }
+    const detail = payload?.detail;
+    if (detail && typeof detail === "object" && "skipped" in detail) {
+      const importError = detail as { message?: string; skipped: Skips };
+      throw new Error(`${importError.message ?? "No feedback rows could be imported."} Skipped: ${skippedRows(importError.skipped)}.`);
     }
     throw new Error(typeof detail === "string" ? detail : "PulseLab could not complete the request.");
   }
@@ -71,21 +78,25 @@ export default function DatasetsPage() {
   const [column, setColumn] = useState("");
   const [detail, setDetail] = useState<Detail | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
-  const [method, setMethod] = useState("semantic");
+  // The semantic model is optional; Shared words works in a fresh checkout.
+  const [method, setMethod] = useState("keywords");
   const [offset, setOffset] = useState(0);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [analysisLoading, setAnalysisLoading] = useState(false);
   const [fileInputKey, setFileInputKey] = useState(0);
 
-  function showError(cause: unknown) {
-    setError(cause instanceof TypeError ? "Could not reach the PulseLab API." : (cause as Error).message);
-  }
+  const showError = useCallback((cause: unknown) => {
+    setError(cause instanceof TypeError
+      ? "Could not reach the PulseLab API. Check that the API is running and try again."
+      : cause instanceof Error ? cause.message : "PulseLab could not complete the request.");
+  }, []);
 
   useEffect(() => {
     request<Dataset[]>("/datasets").then(setDatasets).catch(showError).finally(() => setLoading(false));
-  }, []);
+  }, [showError]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -105,7 +116,12 @@ export default function DatasetsPage() {
       setAnalysis(null);
       setDetail(selected);
       setOffset(start);
-      setAnalysis(await request<Analysis | null>(`/datasets/${id}/themes?method=${method}`));
+      setAnalysisLoading(true);
+      try {
+        setAnalysis(await request<Analysis | null>(`/datasets/${id}/themes?method=${method}`));
+      } finally {
+        setAnalysisLoading(false);
+      }
       return;
     }
     setDetail(selected);
@@ -175,7 +191,12 @@ export default function DatasetsPage() {
       <section className="panel dataset-panel">
         <h2>Saved datasets</h2>
         {loading && <p role="status">Loading datasets…</p>}
-        {!loading && !error && datasets.length === 0 && <p>No datasets yet.</p>}
+        {!loading && error && datasets.length === 0 && <button className="button button-secondary" disabled={busy}
+          onClick={() => run(async () => setDatasets(await request<Dataset[]>("/datasets")))}>Retry loading datasets</button>}
+        {!loading && !error && datasets.length === 0 && <>
+          <p>No datasets yet. Preview a CSV above to get started.</p>
+          <a className="text-button" href="#csv-file">Choose a CSV file</a>
+        </>}
         {datasets.length > 0 && <ul className="dataset-list">
           {datasets.map((dataset) => (
             <li key={dataset.id}>
@@ -186,6 +207,7 @@ export default function DatasetsPage() {
           ))}
         </ul>}
       </section>
+      {busy && <p role="status" className="subheading">Working…</p>}
       {detail && <section className="panel dataset-panel">
         <h2>{detail.name}</h2>
         <p className="subheading">{detail.filename}</p>
@@ -211,17 +233,24 @@ export default function DatasetsPage() {
           setMethod(selected);
           setAnalysis(null);
           void run(async () => {
-            setAnalysis(await request<Analysis | null>(`/datasets/${detail.id}/themes?method=${selected}`));
+            setAnalysisLoading(true);
+            try {
+              setAnalysis(await request<Analysis | null>(`/datasets/${detail.id}/themes?method=${selected}`));
+            } finally {
+              setAnalysisLoading(false);
+            }
           });
         }}>
-          <option value="semantic">Similar meaning</option>
           <option value="keywords">Shared words</option>
+          <option value="semantic">Similar meaning</option>
         </select>
         <p className="subheading">
           {method === "semantic" ? "Matches comments by meaning using a local English-language model." : "Uses overlapping keywords."}
           {" "}Supports 2 to 1,000 feedback rows.
         </p>
-        <button className="button button-primary" disabled={busy}
+        {analysisLoading && <p role="status">Loading saved theme analysis…</p>}
+        {!analysisLoading && !analysis && !error && <p className="subheading">No saved analysis for this method yet.</p>}
+        <button className="button button-primary" disabled={busy || analysisLoading}
           onClick={() => run(async () => {
             setAnalysis(await request<Analysis>(`/datasets/${detail.id}/themes?method=${method}`, { method: "POST" }));
           })}>{analysis ? "Run again" : "Find themes"}</button>
